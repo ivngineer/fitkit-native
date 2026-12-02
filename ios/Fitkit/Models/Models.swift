@@ -26,6 +26,19 @@ struct Pin: Codable, Identifiable, Hashable, Sendable {
     let dominantColor: String
     let savedAt: Date
 
+    /// The title to show. Pins without their own title fall back to their
+    /// board's name, and Pinterest's default board reads better renamed.
+    var displayTitle: String { Self.displayTitle(title) }
+
+    static func displayTitle(_ title: String) -> String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return "Saved pin" }
+        if trimmed.caseInsensitiveCompare("Quick Saves") == .orderedSame {
+            return "Saved Post"
+        }
+        return trimmed
+    }
+
     /// Width divided by height, with a portrait fallback for unknown sizes.
     var aspectRatio: Double {
         guard width > 0, height > 0 else { return 2.0 / 3.0 }
@@ -90,7 +103,7 @@ struct PinAnalysis: Codable, Sendable {
     var isSettled: Bool { status == .done || status == .failed }
 }
 
-struct AnalysisResult: Codable, Sendable {
+struct AnalysisResult: Codable, Equatable, Sendable {
     let items: [DetectedItem]
     let provider: String
     let demo: Bool
@@ -109,8 +122,8 @@ struct AnalysisResult: Codable, Sendable {
     }
 }
 
-struct DetectedItem: Codable, Identifiable, Sendable {
-    struct Box: Codable, Sendable {
+struct DetectedItem: Codable, Equatable, Identifiable, Sendable {
+    struct Box: Codable, Equatable, Sendable {
         let x, y, width, height: Double
     }
 

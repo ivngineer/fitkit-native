@@ -29,7 +29,17 @@ final class PinDetailModel {
     /// Replaces any in-flight run so polling never outlives the sheet.
     func start(api: APIClient, app: AppModel, force: Bool = false) {
         task?.cancel()
-        task = Task { await run(api: api, app: app, force: force) }
+        // A breakdown saved on this device shows at once and stays up if the
+        // server can't be reached. Reading it here, before the first frame,
+        // means the sheet opens on the list instead of swapping it in while
+        // it's sliding up.
+        let saved = force ? nil : app.store.loadAnalysis(pinID: pin.id)
+        if let saved {
+            apply(saved)
+        } else {
+            state = force ? .analyzing : .loading
+        }
+        task = Task { await run(api: api, app: app, force: force, hasSaved: saved != nil) }
     }
 
     func cancel() {
@@ -38,15 +48,7 @@ final class PinDetailModel {
     }
 
     /// Starts (or joins) the server-side analysis and polls until it settles.
-    func run(api: APIClient, app: AppModel, force: Bool = false) async {
-        // A breakdown saved on this device shows at once and stays up if the
-        // server can't be reached.
-        let saved = force ? nil : app.store.loadAnalysis(pinID: pin.id)
-        if let saved {
-            apply(saved)
-        } else {
-            state = force ? .analyzing : .loading
-        }
+    private func run(api: APIClient, app: AppModel, force: Bool, hasSaved: Bool) async {
         do {
             var analysis = try await api.analysis(pinID: pin.id)
             if force || analysis.status == .none || analysis.status == .failed {
@@ -70,7 +72,7 @@ final class PinDetailModel {
         } catch {
             if app.handleUnauthorized(error) { return }
             if (error as? APIError)?.isNetwork == true {
-                if saved == nil { state = .offline }
+                if !hasSaved { state = .offline }
                 return
             }
             state = .failed(message: error.localizedDescription, canRetry: true)
@@ -80,6 +82,9 @@ final class PinDetailModel {
     private func apply(_ analysis: PinAnalysis) {
         switch (analysis.status, analysis.result) {
         case (.done, let result?):
+            // The server usually confirms what was saved; leave the list
+            // alone then rather than rebuild it mid-animation.
+            if case .loaded(let current) = state, current == result { return }
             state = .loaded(result)
         default:
             let error = analysis.error

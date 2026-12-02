@@ -5,6 +5,9 @@ struct PinDetailView: View {
     @Environment(AppModel.self) private var app
     @Environment(CartModel.self) private var cart
     @Environment(\.dismiss) private var dismiss
+    /// Set when shown in an `edgeSheet`, which grows the summary thumbnail
+    /// as it's pulled to full screen and slides itself away on Done.
+    @Environment(\.edgeSheet) private var edgeSheet
     @State private var model: PinDetailModel
     @State private var browsingURL: IdentifiableURL?
     /// Set while the "Get this look" builder is pushed.
@@ -25,7 +28,7 @@ struct PinDetailView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Shop This Look")
+                .navigationTitle(model.pin.displayTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 // In the side panel a store page pushes in place, keeping the
                 // grid beside it. A sheet covers the screen with Safari.
@@ -48,7 +51,9 @@ struct PinDetailView: View {
                         }
                     } else {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { dismiss() }
+                            Button("Done") {
+                                if let edgeSheet { edgeSheet.dismiss() } else { dismiss() }
+                            }
                         }
                     }
                     ToolbarItem(placement: .topBarLeading) {
@@ -93,6 +98,13 @@ struct PinDetailView: View {
     }
 
     private var isInCart: Bool { cart.contains(model.pin) }
+
+    /// Cards in the edge sheet are a darker glass than the sheet behind
+    /// them, turning solid at full screen. Elsewhere the list keeps its usual
+    /// solid cells.
+    private var rowBackground: SheetRowBackground? {
+        edgeSheet.map { SheetRowBackground(context: $0) }
+    }
 
     private var isBuildingLook: Binding<Bool> {
         Binding { lookResult != nil } set: { if !$0 { lookResult = nil } }
@@ -177,7 +189,9 @@ struct PinDetailView: View {
         case .loaded(let result):
             List {
                 Section {
-                    PinSummaryRow(pin: model.pin, imageURL: app.api.resolve(model.pin.imageUrl), result: result)
+                    PinSummaryRow(pin: model.pin, imageURL: app.api.resolve(model.pin.imageUrl),
+                                  result: result, sheet: edgeSheet)
+                        .listRowBackground(rowBackground)
                 }
 
                 // One row per piece: the best match, titled with the piece
@@ -189,14 +203,24 @@ struct PinDetailView: View {
                                        imageURL: app.api.resolve(item.cropUrl ?? listing.thumbnailUrl)) {
                                 if let url = URL(string: listing.url) { browsingURL = IdentifiableURL(url: url) }
                             }
+                            .listRowBackground(rowBackground)
                         } else {
                             UnmatchedItemRow(item: item, cropURL: app.api.resolve(item.cropUrl))
+                                .listRowBackground(rowBackground)
                         }
                     }
                 }
             }
             .listStyle(.insetGrouped)
             .contentMargins(.bottom, 96, for: .scrollContent)
+            // In the edge sheet the sheet draws the background: glass at half
+            // height, solid at full screen.
+            .scrollContentBackground(edgeSheet == nil ? .automatic : .hidden)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top <= 1
+            } action: { _, isAtTop in
+                edgeSheet?.isScrolledToTop = isAtTop
+            }
             .overlay(alignment: .bottom) { buyOutfitBar(result: result) }
         }
     }
@@ -244,18 +268,28 @@ private struct PinSummaryRow: View {
     let pin: Pin
     let imageURL: URL?
     let result: AnalysisResult
+    /// The thumbnail scales from its resting size up to twice that as the
+    /// sheet is pulled to full screen. The row reads the expansion itself so
+    /// each frame of the pull re-evaluates this row, not the whole list.
+    var sheet: EdgeSheetContext?
 
     var body: some View {
+        let scale = 1 + (sheet?.expansion ?? 0)
         HStack(spacing: 14) {
             PinImage(url: imageURL, dominantColor: pin.dominantColor)
-                .frame(width: 56, height: 72)
-                .clipShape(.rect(cornerRadius: 10))
+                .frame(width: 56 * scale, height: 72 * scale)
+                .clipShape(.rect(cornerRadius: 10 * scale))
             VStack(alignment: .leading, spacing: 4) {
-                Text(pin.title)
-                    .font(.headline)
-                    .lineLimit(2)
+                // The pin's title heads the sheet, so the row leads with what
+                // the whole outfit costs.
+                if let total = result.outfitTotal {
+                    Text(total)
+                        .font(.title.weight(.bold))
+                        .monospacedDigit()
+                        .accessibilityLabel("Total \(total)")
+                }
                 Text(result.items.count == 1 ? "1 item found" : "\(result.items.count) items found")
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundStyle(.secondary)
                 if result.demo {
                     Label("Demo results", systemImage: "flask")
@@ -263,6 +297,7 @@ private struct PinSummaryRow: View {
                         .foregroundStyle(.orange)
                 }
             }
+            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
     }
@@ -379,4 +414,24 @@ struct SafariView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+}
+
+/// A card in the edge sheet: dark glass at half height, fading to the
+/// standard solid grey card as the sheet turns solid at full screen.
+private struct SheetRowBackground: View {
+    let context: EdgeSheetContext
+
+    var body: some View {
+        let solid = context.solidity
+        ZStack {
+            if solid < 1 {
+                if #available(iOS 26.0, *) {
+                    Color.clear.glassEffect(.regular.tint(.black.opacity(0.35)), in: .rect)
+                } else {
+                    Rectangle().fill(.ultraThinMaterial).overlay(.black.opacity(0.25))
+                }
+            }
+            Color(.secondarySystemGroupedBackground).opacity(solid)
+        }
+    }
 }

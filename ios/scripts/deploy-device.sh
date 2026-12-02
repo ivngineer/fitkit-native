@@ -6,6 +6,9 @@
 # The device defaults to $FITKIT_DEVICE, then to the only paired iPhone.
 # The app talks to the server on this Mac's LAN address, since localhost on
 # the phone is the phone itself; set FITKIT_API_BASE_URL to override it.
+# FITKIT_CONFIGURATION picks the build configuration (Debug by default).
+# Use Release to judge animation smoothness: Debug builds skip Swift
+# optimization, which makes per-frame code noticeably slower.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -33,13 +36,14 @@ if [[ -z "${FITKIT_API_BASE_URL:-}" ]]; then
   FITKIT_API_BASE_URL="http://$ip:8080"
 fi
 
+configuration="${FITKIT_CONFIGURATION:-Debug}"
 derived="${FITKIT_DERIVED_DATA:-${TMPDIR:-/tmp}/fitkit-device-build}"
-app="$derived/Build/Products/Debug-iphoneos/Fitkit.app"
+app="$derived/Build/Products/$configuration-iphoneos/Fitkit.app"
 
-echo "==> Building for $device against $FITKIT_API_BASE_URL"
+echo "==> Building $configuration for $device against $FITKIT_API_BASE_URL"
 # `$()` keeps Xcode from reading the `//` in the URL as a comment.
 xcodebuild build -quiet \
-  -project Fitkit.xcodeproj -scheme Fitkit \
+  -project Fitkit.xcodeproj -scheme Fitkit -configuration "$configuration" \
   -destination "platform=iOS,id=$device" -allowProvisioningUpdates \
   -derivedDataPath "$derived" \
   FITKIT_API_BASE_URL="${FITKIT_API_BASE_URL/:\/\//:/\$()/}"

@@ -136,13 +136,11 @@ struct HomeView: View {
                 await app.retryConnection()
                 await model.refreshPins(api: app.api, app: app)
             }
-            .sheet(item: sheetPin(layout)) { pin in
+            .edgeSheet(item: sheetPin(layout)) { pin in
                 PinDetailView(pin: pin, onRemove: {
                     selectedPin = nil
                     remove(pin)
                 })
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $isCartPresented) {
                 CartView()

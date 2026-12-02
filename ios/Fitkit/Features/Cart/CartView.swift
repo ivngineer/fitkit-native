@@ -69,13 +69,11 @@ struct CartView: View {
         }
         .task { await cart.load(api: app.api, app: app) }
         // Tapping a row opens the same breakdown the grid opens.
-        .sheet(item: $selectedPin) { pin in
+        .edgeSheet(item: $selectedPin) { pin in
             PinDetailView(pin: pin) {
                 selectedPin = nil
                 Task { await cart.removeFromFitkit(pin, api: app.api, app: app) }
             }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
         }
     }
 
@@ -94,7 +92,7 @@ private struct CartRow: View {
                 .frame(width: 48, height: 62)
                 .clipShape(.rect(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 3) {
-                Text(pin.title.isEmpty ? "Saved pin" : pin.title)
+                Text(pin.displayTitle)
                     .font(.subheadline)
                     .lineLimit(2)
                 Text("Added \(pin.savedAt.formatted(.relative(presentation: .named)))")

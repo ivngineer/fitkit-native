@@ -80,7 +80,7 @@ struct LookOrderView: View {
                 }
             }
         }
-        .navigationTitle(look.pinTitle.isEmpty ? "Order" : look.pinTitle)
+        .navigationTitle(look.pinTitle.isEmpty ? "Order" : Pin.displayTitle(look.pinTitle))
         .navigationBarTitleDisplayMode(.inline)
     }
 

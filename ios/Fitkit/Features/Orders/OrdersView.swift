@@ -67,7 +67,7 @@ private struct LookRow: View {
                 .frame(width: 44, height: 56)
                 .clipShape(.rect(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 3) {
-                Text(look.pinTitle.isEmpty ? "Saved pin" : look.pinTitle)
+                Text(Pin.displayTitle(look.pinTitle))
                     .font(.subheadline)
                     .lineLimit(2)
                 Text(look.createdAt, format: .dateTime.day().month().year())

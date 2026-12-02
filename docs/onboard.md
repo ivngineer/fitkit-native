@@ -137,7 +137,7 @@ In the app it's a destructive quick action on every grid pin (long press), and t
 ### Cart
 `PUT /v1/cart/{id}` sets a saved pin aside to buy, `DELETE` takes it back out, and `GET /v1/cart` lists the cart newest first in the same shape as `GET /v1/pins`. Hiding a pin from the grid leaves it in the cart, since adding it was a buying decision.
 
-In the app the cart lives between the sync and account buttons in the header, badged with its count, and opens as a half-height sheet that drags up to full screen. Tapping a row there opens the same breakdown sheet the grid opens, and removing a pin from Fitkit there also takes it out of the cart. "Shop This Look" carries a full-width Get This Look button at the bottom that starts checkout.
+In the app the cart lives between the sync and account buttons in the header, badged with its count, and opens as a half-height sheet that drags up to full screen. Tapping a row there opens the same breakdown sheet the grid opens, and removing a pin from Fitkit there also takes it out of the cart. The breakdown sheet, titled with the pin's name, carries a full-width Get This Look button at the bottom that starts checkout.
 
 ### Checkout (`internal/shop`)
 Fitkit takes no payment and isn't the seller; see [mvp-plan.md](mvp-plan.md). The server turns the pieces a user picks into one checkout link per store, and the user pays each store directly.

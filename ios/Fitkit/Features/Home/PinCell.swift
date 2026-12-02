@@ -18,7 +18,7 @@ struct PinCell: View {
                     }
                 }
 
-            Text(pin.title)
+            Text(pin.displayTitle)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
@@ -26,7 +26,7 @@ struct PinCell: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(pin.title)
+        .accessibilityLabel(pin.displayTitle)
         .accessibilityHint("Shows where to buy the items in this pin")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }

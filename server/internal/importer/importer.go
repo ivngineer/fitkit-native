@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -209,7 +210,7 @@ func (im *Importer) ingest(ctx context.Context, userID string, p pinterest.Pin, 
 	pin := &store.Pin{
 		ID:             store.NewID(),
 		PinterestID:    p.ID,
-		Title:          firstNonEmpty(p.Title, p.BoardName, "Saved pin"),
+		Title:          pinTitle(firstNonEmpty(p.Title, p.BoardName, "Saved pin")),
 		Description:    p.Description,
 		Link:           p.Link,
 		ImageSourceURL: p.ImageURL,
@@ -267,6 +268,15 @@ func extension(format string) string {
 		return "jpg"
 	}
 	return format
+}
+
+// pinTitle renames Pinterest's default board, which untitled pins take their
+// name from, to something that reads as a label for the pin itself.
+func pinTitle(title string) string {
+	if strings.EqualFold(strings.TrimSpace(title), "Quick Saves") {
+		return "Saved Post"
+	}
+	return title
 }
 
 func firstNonEmpty(values ...string) string {
