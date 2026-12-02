@@ -95,7 +95,7 @@ struct LookBuilderView: View {
             } else {
                 Button("Change Address") { sheet = .addAddress }
                     .font(.footnote)
-                    .tint(.red)
+                    .tint(.accentColor)
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("look.addAddress")
                 reviewButton

@@ -42,8 +42,8 @@ struct AuthView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .controlSize(.small)
-                    .frame(maxWidth: 280)
+                    .controlSize(.large)
+                    .frame(maxWidth: 320)
                     .frame(maxWidth: .infinity)
                 }
                 .listRowBackground(Color.clear)
@@ -99,8 +99,8 @@ struct AuthView: View {
     private var header: some View {
         VStack(spacing: 8) {
             Text("Fitkit")
-                .font(.largeTitle.bold())
-            Text("Turn the pins you love into a shopping list.")
+                .font(.newsreader(.bold, size: 44, relativeTo: .largeTitle))
+            Text("Dream looks shipped to your door")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

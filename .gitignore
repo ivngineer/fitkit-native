@@ -10,3 +10,7 @@ xcuserdata/
 *.xcresult
 .DS_Store
 server/*.log
+
+# SQLite sidecar files
+*.db-shm
+*.db-wal
