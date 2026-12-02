@@ -112,6 +112,13 @@ final class HomeModel {
 
     /// Removes a pin from the grid right away and tells the server to keep it
     /// hidden; the pin comes back if the request fails.
+    /// Puts a fit opened from a share link at the top of the grid, where the
+    /// server lists it too now that it's saved.
+    func showShared(_ pin: Pin) {
+        pins.removeAll { $0.id == pin.id }
+        pins.insert(pin, at: 0)
+    }
+
     func remove(_ pin: Pin, api: APIClient, app: AppModel) async {
         guard let index = pins.firstIndex(of: pin) else { return }
         pins.remove(at: index)

@@ -129,6 +129,26 @@ struct APIClient: Sendable {
         return try await send("POST", "/v1/pins/\(pinID)/analysis", query: query)
     }
 
+    // MARK: Sharing
+
+    /// The link that shares a pin: `<server>/app/found/<post id>`. It's built
+    /// from the server this build talks to, so it follows the server to a
+    /// LAN address in development and to fitkit.space in production.
+    func shareURL(for pin: Pin) -> URL? {
+        guard let postId = pin.postId, !postId.isEmpty else { return nil }
+        return Self.shareURL(baseURL: baseURL, postID: postId)
+    }
+
+    static func shareURL(baseURL: URL, postID: String) -> URL {
+        baseURL.appending(path: "app/found").appending(path: postID)
+    }
+
+    /// Adds a shared fit to the user's pins and returns it with its stored
+    /// finds. The server never runs a new search for this.
+    func saveSharedPost(postID: String) async throws -> SharedPost {
+        try await send("POST", "/v1/posts/\(postID)/save")
+    }
+
     // MARK: Checkout
 
     func addresses() async throws -> [Address] {

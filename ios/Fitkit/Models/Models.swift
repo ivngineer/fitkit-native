@@ -25,6 +25,9 @@ struct Pin: Codable, Identifiable, Hashable, Sendable {
     let height: Int
     let dominantColor: String
     let savedAt: Date
+    /// The short id in this pin's share link. Nil only in copies saved on
+    /// the device before share links existed.
+    var postId: String? = nil
 
     /// The title to show. Pins without their own title fall back to their
     /// board's name, and Pinterest's default board reads better renamed.
@@ -44,6 +47,13 @@ struct Pin: Codable, Identifiable, Hashable, Sendable {
         guard width > 0, height > 0 else { return 2.0 / 3.0 }
         return Double(width) / Double(height)
     }
+}
+
+/// A fit opened from a share link: the pin, now in the receiver's library,
+/// with the finds the sender's search already stored on the server.
+struct SharedPost: Decodable, Sendable {
+    let pin: Pin
+    let analysis: PinAnalysis
 }
 
 struct PinsPage: Decodable, Sendable {

@@ -283,3 +283,32 @@ nonisolated final class CartStubURLProtocol: URLProtocol, @unchecked Sendable {
         #expect(UIFont(name: Newsreader.semibold.fontName, size: 20) != nil)
     }
 }
+
+@Suite struct ShareLinkTests {
+    @Test(arguments: [
+        ("fitkit://app/found/Ab3dE6gH9k", "Ab3dE6gH9k"),
+        ("http://192.168.1.20:8080/app/found/Ab3dE6gH9k", "Ab3dE6gH9k"),
+        ("https://fitkit.space/app/found/Ab3dE6gH9k", "Ab3dE6gH9k"),
+        ("https://fitkit.space/app/found/Ab3dE6gH9k/", "Ab3dE6gH9k"),
+    ])
+    func readsPostID(_ link: String, _ id: String) throws {
+        #expect(AppModel.postID(from: try #require(URL(string: link))) == id)
+    }
+
+    @Test(arguments: [
+        "fitkit://app/found/",
+        "https://fitkit.space/app/lost/Ab3dE6gH9k",
+        "https://fitkit.space/found/Ab3dE6gH9k",
+        "https://fitkit.space/app/found/a%2Fb",
+    ])
+    func rejectsOtherLinks(_ link: String) throws {
+        #expect(AppModel.postID(from: try #require(URL(string: link))) == nil)
+    }
+
+    @Test func buildsLinkFromServerAddress() throws {
+        let dev = APIClient.shareURL(baseURL: try #require(URL(string: "http://192.168.1.20:8080")), postID: "Ab3dE6gH9k")
+        #expect(dev.absoluteString == "http://192.168.1.20:8080/app/found/Ab3dE6gH9k")
+        let prod = APIClient.shareURL(baseURL: try #require(URL(string: "https://fitkit.space")), postID: "Ab3dE6gH9k")
+        #expect(prod.absoluteString == "https://fitkit.space/app/found/Ab3dE6gH9k")
+    }
+}

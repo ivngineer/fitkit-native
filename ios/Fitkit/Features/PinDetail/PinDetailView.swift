@@ -88,6 +88,19 @@ struct PinDetailView: View {
                         }
                         .accessibilityIdentifier("pin.menu")
                     }
+                    // Its own circle beside the menu: the spacer keeps the
+                    // toolbar from merging the two into one glass capsule.
+                    if let url = app.api.shareURL(for: model.pin) {
+                        if #available(iOS 26, *) {
+                            ToolbarSpacer(.fixed, placement: .topBarLeading)
+                        }
+                        ToolbarItem(placement: .topBarLeading) {
+                            ShareLink(item: url, preview: SharePreview(model.pin.displayTitle)) {
+                                Label("Share", systemImage: "square.and.arrow.up")
+                            }
+                            .accessibilityIdentifier("pin.share")
+                        }
+                    }
                 }
         }
         .onAppear { model.start(api: app.api, app: app) }

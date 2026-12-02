@@ -56,6 +56,8 @@ func routes(app, ws http.Handler) http.Handler {
 	mux.Handle("/v1/", app)
 	mux.Handle("/media/", app)
 	mux.Handle("/healthz", app)
+	mux.Handle("/app/", app)
+	mux.Handle("/.well-known/apple-app-site-association", app)
 	mux.Handle("/", ws)
 	return mux
 }

@@ -12,6 +12,12 @@ struct FitkitApp: App {
                 .environment(model)
                 .environment(cart)
                 .task { await model.bootstrap() }
+                .onOpenURL { model.open($0) }
+                // Universal links (https://fitkit.space/app/found/…) arrive as a
+                // browsing activity rather than a URL.
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL { model.open(url) }
+                }
         }
         // Coming back to the app is a good moment to look for the server.
         .onChange(of: scenePhase) { _, phase in

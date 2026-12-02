@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE TABLE IF NOT EXISTS pins (
 	id               TEXT PRIMARY KEY,
+	post_id          TEXT NOT NULL DEFAULT '',
 	pinterest_id     TEXT NOT NULL UNIQUE,
 	author_id        TEXT NOT NULL REFERENCES users(id),
 	title            TEXT NOT NULL,
@@ -189,9 +190,44 @@ func (s *Store) migrate(ctx context.Context) error {
 	if err := s.addColumn(ctx, "saved_pins", "hidden_at", "INTEGER"); err != nil {
 		return fmt.Errorf("migrate: %w", err)
 	}
+	if err := s.addColumn(ctx, "pins", "post_id", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
+	if err := s.backfillPostIDs(ctx); err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO users (id, display_name, is_synthetic, created_at) VALUES (?, 'Pinterest', 1, ?)`,
 		PinterestAuthorID, s.now().UnixMilli())
+	return err
+}
+
+// backfillPostIDs gives pins stored before share links their post id, then
+// indexes the ids so a link resolves with one lookup.
+func (s *Store) backfillPostIDs(ctx context.Context) error {
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM pins WHERE post_id = ''`)
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if _, err := s.db.ExecContext(ctx, `UPDATE pins SET post_id = ? WHERE id = ?`, NewPostID(), id); err != nil {
+			return err
+		}
+	}
+	_, err = s.db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS pins_by_post ON pins(post_id)`)
 	return err
 }
 
@@ -226,6 +262,30 @@ func NewID() string {
 		panic(err)
 	}
 	return hex.EncodeToString(b[:])
+}
+
+const postIDAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+// NewPostID returns a random 10-character base62 id (about 59 bits) for
+// share links: short enough to read, long enough not to guess.
+func NewPostID() string {
+	var b [10]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic(err)
+	}
+	for i := range b {
+		// 248 is the largest multiple of 62 under 256; redraw above it so
+		// every character is equally likely.
+		for b[i] >= 248 {
+			var one [1]byte
+			if _, err := rand.Read(one[:]); err != nil {
+				panic(err)
+			}
+			b[i] = one[0]
+		}
+		b[i] = postIDAlphabet[b[i]%62]
+	}
+	return string(b[:])
 }
 
 func ms(t time.Time) int64 { return t.UnixMilli() }

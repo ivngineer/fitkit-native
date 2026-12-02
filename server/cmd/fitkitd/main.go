@@ -91,7 +91,7 @@ func run(log *slog.Logger) error {
 	}
 
 	app := (&api.Server{
-		Store: st, Importer: imp, Analysis: analysis, MediaDir: mediaDir, SessionTTL: cfg.SessionTTL, Log: log, Workspace: ws.svc,
+		Store: st, Importer: imp, Analysis: analysis, MediaDir: mediaDir, SessionTTL: cfg.SessionTTL, Log: log, Workspace: ws.svc, AppleAppID: cfg.AppleAppID,
 		Shop: &shop.Service{
 			Cache:     st,
 			Affiliate: shop.Affiliate{AmazonTags: cfg.AmazonTags, AliExpressKey: cfg.AliExpressKey, SkimlinksID: cfg.SkimlinksID},

@@ -64,6 +64,11 @@ type Config struct {
 	BootstrapAdminEmail    string
 	BootstrapAdminPassword string
 	BootstrapAdminName     string
+
+	// AppleAppID ("<team id>.<bundle id>") is served in
+	// apple-app-site-association so share links open the iOS app once the
+	// domain serves HTTPS and the app has the Associated Domains entitlement.
+	AppleAppID string
 }
 
 func Load() Config {
@@ -102,6 +107,8 @@ func Load() Config {
 		BootstrapAdminEmail:    env("FITKIT_BOOTSTRAP_ADMIN_EMAIL", ""),
 		BootstrapAdminPassword: env("FITKIT_BOOTSTRAP_ADMIN_PASSWORD", ""),
 		BootstrapAdminName:     env("FITKIT_BOOTSTRAP_ADMIN_NAME", "Адміністратор"),
+
+		AppleAppID: env("FITKIT_APPLE_APP_ID", "8L6Z4GPW7V.app.fitkit.Fitkit"),
 	}
 }
 

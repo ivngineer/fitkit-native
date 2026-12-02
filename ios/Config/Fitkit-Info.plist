@@ -6,6 +6,17 @@
 	<true/>
 	<key>FitkitAPIBaseURL</key>
 	<string>$(FITKIT_API_BASE_URL)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.fitkit.Fitkit</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fitkit</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Newsreader-SemiBold.ttf</string>

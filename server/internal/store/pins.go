@@ -8,7 +8,9 @@ import (
 )
 
 type Pin struct {
-	ID             string
+	ID string
+	// PostID is the short public id in share links (/app/found/<PostID>).
+	PostID         string
 	PinterestID    string
 	AuthorID       string
 	Title          string
@@ -23,12 +25,12 @@ type Pin struct {
 	SavedAt        time.Time // only set when listed for a user
 }
 
-const pinColumns = `p.id, p.pinterest_id, p.author_id, p.title, p.description, p.link, p.image_source_url, p.image_file, p.width, p.height, p.dominant_color, p.created_at`
+const pinColumns = `p.id, p.post_id, p.pinterest_id, p.author_id, p.title, p.description, p.link, p.image_source_url, p.image_file, p.width, p.height, p.dominant_color, p.created_at`
 
 func scanPin(row interface{ Scan(...any) error }, extra ...any) (Pin, error) {
 	var p Pin
 	var created int64
-	dest := append([]any{&p.ID, &p.PinterestID, &p.AuthorID, &p.Title, &p.Description, &p.Link,
+	dest := append([]any{&p.ID, &p.PostID, &p.PinterestID, &p.AuthorID, &p.Title, &p.Description, &p.Link,
 		&p.ImageSourceURL, &p.ImageFile, &p.Width, &p.Height, &p.DominantColor, &created}, extra...)
 	err := row.Scan(dest...)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -42,6 +44,11 @@ func (s *Store) PinByPinterestID(ctx context.Context, pinterestID string) (Pin, 
 	return scanPin(s.db.QueryRowContext(ctx, `SELECT `+pinColumns+` FROM pins p WHERE p.pinterest_id = ?`, pinterestID))
 }
 
+// PinByPostID finds a pin by the id in its share link.
+func (s *Store) PinByPostID(ctx context.Context, postID string) (Pin, error) {
+	return scanPin(s.db.QueryRowContext(ctx, `SELECT `+pinColumns+` FROM pins p WHERE p.post_id = ?`, postID))
+}
+
 func (s *Store) PinByID(ctx context.Context, id string) (Pin, error) {
 	return scanPin(s.db.QueryRowContext(ctx, `SELECT `+pinColumns+` FROM pins p WHERE p.id = ?`, id))
 }
@@ -51,6 +58,9 @@ func (s *Store) PinByID(ctx context.Context, id string) (Pin, error) {
 func (s *Store) InsertPin(ctx context.Context, p *Pin) error {
 	if p.ID == "" {
 		p.ID = NewID()
+	}
+	if p.PostID == "" {
+		p.PostID = NewPostID()
 	}
 	if p.AuthorID == "" {
 		p.AuthorID = PinterestAuthorID
@@ -62,9 +72,9 @@ func (s *Store) InsertPin(ctx context.Context, p *Pin) error {
 	}
 	defer tx.Rollback()
 	res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO pins
-		(id, pinterest_id, author_id, title, description, link, image_source_url, image_file, width, height, dominant_color, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.ID, p.PinterestID, p.AuthorID, p.Title, p.Description, p.Link, p.ImageSourceURL, p.ImageFile,
+		(id, post_id, pinterest_id, author_id, title, description, link, image_source_url, image_file, width, height, dominant_color, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		p.ID, p.PostID, p.PinterestID, p.AuthorID, p.Title, p.Description, p.Link, p.ImageSourceURL, p.ImageFile,
 		p.Width, p.Height, p.DominantColor, ms(p.CreatedAt))
 	if err != nil {
 		return err

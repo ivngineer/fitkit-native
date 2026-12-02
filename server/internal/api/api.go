@@ -33,6 +33,8 @@ type Server struct {
 	Log        *slog.Logger
 	// Workspace is the employee workspace; orders placed in the app land there.
 	Workspace *wsservice.Service
+	// AppleAppID is served in apple-app-site-association for share links.
+	AppleAppID string
 
 	limiter *rateLimiter
 }
@@ -68,6 +70,7 @@ func (s *Server) Handler() http.Handler {
 	if s.Shop == nil {
 		s.Shop = &shop.Service{Cache: s.Store}
 	}
+	s.shareRoutes(mux)
 	s.checkoutRoutes(mux)
 	s.orderRoutes(mux)
 
@@ -433,6 +436,7 @@ func (s *Server) getImport(w http.ResponseWriter, r *http.Request, sess session)
 
 type pinJSON struct {
 	ID            string    `json:"id"`
+	PostID        string    `json:"postId"`
 	PinterestID   string    `json:"pinterestId"`
 	Title         string    `json:"title"`
 	Description   string    `json:"description"`
@@ -449,7 +453,7 @@ func pinsJSON(pins []store.Pin) []pinJSON {
 	out := make([]pinJSON, len(pins))
 	for i, p := range pins {
 		out[i] = pinJSON{
-			ID: p.ID, PinterestID: p.PinterestID, Title: p.Title, Description: p.Description, Link: p.Link,
+			ID: p.ID, PostID: p.PostID, PinterestID: p.PinterestID, Title: p.Title, Description: p.Description, Link: p.Link,
 			PinterestURL: "https://www.pinterest.com/pin/" + p.PinterestID + "/",
 			ImageURL:     "/media/pins/" + p.ImageFile, Width: p.Width, Height: p.Height,
 			DominantColor: p.DominantColor, SavedAt: p.SavedAt,

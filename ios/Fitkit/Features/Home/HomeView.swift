@@ -13,6 +13,7 @@ struct HomeView: View {
     @State private var isConnectPresented = false
     @State private var isCartPresented = false
     @State private var isRemovalNoticeVisible = false
+    @State private var sharedPostError: String?
     /// The explainer is only worth showing the first couple of removals.
     @AppStorage("removalNoticeShownCount") private var removalNoticeShownCount = 0
 
@@ -50,7 +51,43 @@ struct HomeView: View {
                 await cart.load(api: app.api, app: app)
             }
         }
+        // Opens a fit from a share link, and tries again when the server
+        // comes back if it couldn't be reached.
+        .task(id: "\(app.pendingPostID ?? "")|\(app.reconnectCount)") { await openSharedPost() }
+        .alert("Couldn't Open This Fit", isPresented: Binding {
+            sharedPostError != nil
+        } set: { if !$0 { sharedPostError = nil } }) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(sharedPostError ?? "")
+        }
         .onDisappear { model.stopWatching() }
+    }
+
+    /// Saves the shared fit to this account and opens it on the finds the
+    /// sender's search stored, so no new search runs.
+    private func openSharedPost() async {
+        guard let postID = app.pendingPostID else { return }
+        do {
+            let post = try await app.api.saveSharedPost(postID: postID)
+            guard app.pendingPostID == postID else { return }
+            app.pendingPostID = nil
+            app.store.saveAnalysis(post.analysis)
+            withAnimation { model.showShared(post.pin) }
+            if usesPanel {
+                withAnimation(HomeLayout.panelAnimation) { selectedPin = post.pin }
+            } else {
+                selectedPin = post.pin
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            if app.handleUnauthorized(error) { return }
+            // Offline, the link waits for the server to come back.
+            if (error as? APIError)?.isNetwork == true { return }
+            app.pendingPostID = nil
+            sharedPostError = error.localizedDescription
+        }
     }
 
     private func home(_ layout: HomeLayout) -> some View {
@@ -90,11 +127,13 @@ struct HomeView: View {
                             }
                             .buttonStyle(PinButtonStyle())
                             .contextMenu {
+                                if let url = app.api.shareURL(for: pin) {
+                                    ShareLink(item: url, preview: SharePreview(pin.displayTitle))
+                                }
                                 if let url = URL(string: pin.pinterestUrl) {
                                     Link(destination: url) {
                                         Label("Open in Pinterest", systemImage: "arrow.up.right.square")
                                     }
-                                    ShareLink(item: url)
                                 }
                                 Button {
                                     toggleCart(pin)

@@ -28,6 +28,9 @@ final class AppModel {
     private(set) var reconnectCount = 0
     /// Bumped when local data is cleared, so screens drop what they hold.
     private(set) var localDataResetCount = 0
+    /// A fit from a share link waiting to open. It stays through sign-in, so
+    /// someone who opens a link while signed out sees it once they're in.
+    var pendingPostID: String?
 
     let store: LocalStore
     let sync = OfflineSync()
@@ -70,6 +73,27 @@ final class AppModel {
             return url
         }
         return bundledBaseURL
+    }
+
+    // MARK: Share links
+
+    /// Opens a share link: `fitkit://app/found/<id>` from the web page's
+    /// Open in Fitkit button, or `http(s)://<server>/app/found/<id>` once
+    /// universal links are set up on the domain.
+    func open(_ url: URL) {
+        if let postID = Self.postID(from: url) { pendingPostID = postID }
+    }
+
+    static func postID(from url: URL) -> String? {
+        var parts = url.pathComponents.filter { $0 != "/" }
+        // In fitkit://app/found/<id> the "app" lands in the host.
+        if url.scheme == "fitkit", let host = url.host() { parts.insert(host, at: 0) }
+        guard let index = parts.lastIndex(of: "found"), index > 0, parts[index - 1] == "app",
+              index + 1 < parts.count else { return nil }
+        let id = parts[index + 1]
+        let allowed = CharacterSet.alphanumerics
+        guard !id.isEmpty, id.count <= 64, id.unicodeScalars.allSatisfy(allowed.contains) else { return nil }
+        return id
     }
 
     // MARK: Session
