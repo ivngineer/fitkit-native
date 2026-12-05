@@ -47,20 +47,20 @@ final class FitkitUITests: XCTestCase {
         // The prompt lands on the first onboarding step and swallows taps.
         dismissSavePasswordPrompt(app)
 
-        // Onboarding step 1: referral source saves on tap.
-        let referral = app.buttons["referral.friend"]
-        XCTAssertTrue(referral.waitForExistence(timeout: 10))
-        snapshot(app, "2-onboarding-referral")
-        referral.tap()
-
-        // Onboarding step 2: Pinterest handle.
+        // Onboarding step 1: Pinterest handle.
         let handle = app.textFields["pinterest.handle"]
         XCTAssertTrue(handle.waitForExistence(timeout: 10))
         let profile = ProcessInfo.processInfo.environment["FITKIT_UITEST_PINTEREST"] ?? "pinterest"
         handle.tap()
         handle.typeText("https://www.pinterest.com/\(profile)/")
-        snapshot(app, "3-onboarding-pinterest")
+        snapshot(app, "2-onboarding-pinterest")
         app.buttons["pinterest.save"].tap()
+
+        // Onboarding step 2: referral source saves on tap and closes onboarding.
+        let referral = app.buttons["referral.friend"]
+        XCTAssertTrue(referral.waitForExistence(timeout: 10))
+        snapshot(app, "3-onboarding-referral")
+        referral.tap()
 
         // Home: pins arrive as the background import progresses.
         let firstPin = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pin.'")).firstMatch

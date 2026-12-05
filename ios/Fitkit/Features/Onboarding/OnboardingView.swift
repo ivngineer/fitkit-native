@@ -3,7 +3,7 @@ import SwiftUI
 /// Optional two-step wizard shown after sign-up. Each step saves on its own,
 /// so leaving midway keeps whatever was already answered.
 struct OnboardingView: View {
-    enum Step: Hashable { case pinterest }
+    enum Step: Hashable { case referral }
 
     @Environment(AppModel.self) private var model
     @State private var path: [Step] = []
@@ -14,16 +14,16 @@ struct OnboardingView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ReferralSourceForm(stepLabel: "Step 1 of 2") {
-                path.append(.pinterest)
+            PinterestHandleForm(stepLabel: "Step 1 of 2", actionTitle: "Import My Saves") {
+                path.append(.referral)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Skip") { path.append(.pinterest) }
+                    Button("Skip") { path.append(.referral) }
                 }
             }
             .navigationDestination(for: Step.self) { _ in
-                PinterestHandleForm(stepLabel: "Step 2 of 2", actionTitle: "Import My Saves") {
+                ReferralSourceForm(stepLabel: "Step 2 of 2") {
                     finish()
                 }
                 .toolbar {
